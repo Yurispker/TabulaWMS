@@ -13,17 +13,40 @@ public class UsersController : ControllerBase
 {
     private readonly UserManager<User> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly IAuthorizationService _authorizationService;
 
-    public UsersController(UserManager<User> userManager, RoleManager<IdentityRole> roleManager)
+    public UsersController(
+        UserManager<User> userManager,
+        RoleManager<IdentityRole> roleManager,
+        IAuthorizationService authorizationService)
     {
         _userManager = userManager;
         _roleManager = roleManager;
+        _authorizationService = authorizationService;
     }
 
     // View all users (Admin only)
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> GetAllUsers()
     {
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return Unauthorized(new { message = "Authentication is required to view users." });
+        }
+
+        var authorizationResult = await _authorizationService.AuthorizeAsync(
+            User,
+            resource: null,
+            policyName: Permissions.ManageAccounts);
+        if (!authorizationResult.Succeeded)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "You do not have permission to view users."
+            });
+        }
+
         var users = await _userManager.Users
             .Select(u => new UserResponseDto
             {
