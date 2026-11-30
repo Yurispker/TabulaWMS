@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api";
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, Plus } from "lucide-react";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 const SEARCH_DEBOUNCE_MS = 300;
@@ -166,6 +166,7 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct, onDeleted }
     <>
       {/* Product creation action */}
       <Button type="button" className="mb-4" onClick={onCreateProduct}>
+        <Plus className="size-4" aria-hidden="true" />
         Create new product
       </Button>
 
@@ -206,7 +207,7 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct, onDeleted }
       )}
       {/* Product results */}
       <div className="overflow-x-auto">
-        <table aria-busy={isLoading} className="w-full min-w-[720px] text-left text-sm">
+        <table aria-busy={isLoading} className="w-full min-w-180 text-left text-sm">
           <thead>
             <tr className="border-b border-border text-muted-foreground">
               <th scope="col" className="px-3 py-2 font-medium">SKU</th>
