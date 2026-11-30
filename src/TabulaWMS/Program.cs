@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -101,6 +102,7 @@ builder.Services.AddIdentity<User, IdentityRole>(options =>
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<RoleService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
 
 var jwtKey = builder.Configuration["JwtSettings:Key"];
 builder.Services.AddAuthentication(options =>
@@ -128,7 +130,7 @@ builder.Services.AddAuthorization(options =>
     foreach (var permission in Permissions.GetAllPermissions())
     {
         options.AddPolicy(permission, policy =>
-            policy.RequireAuthenticatedUser().RequireClaim("permission", permission));
+            policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(permission)));
     }
 });
 

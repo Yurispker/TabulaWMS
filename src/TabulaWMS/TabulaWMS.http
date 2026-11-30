@@ -1,6 +1,18 @@
 @TabulaWMS_HostAddress = http://localhost:5063
 
-GET {{TabulaWMS_HostAddress}}/weatherforecast/
-Accept: application/json
+###
+# @name login
+POST {{TabulaWMS_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@hello.com",
+  "password": "Admin123!"
+}
 
 ###
+@accessToken = {{login.response.body.$.token}}
+
+GET {{TabulaWMS_HostAddress}}/api/users
+Authorization: Bearer {{accessToken}}
+Accept: application/json

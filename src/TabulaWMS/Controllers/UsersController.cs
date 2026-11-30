@@ -8,7 +8,7 @@ using TabulaWMS.DTOs;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Policy = Permissions.ManageAccounts)] // Admins only
+[Authorize(Policy = Permissions.ManageAccounts)]
 public class UsersController : ControllerBase
 {
     private readonly UserManager<User> _userManager;
