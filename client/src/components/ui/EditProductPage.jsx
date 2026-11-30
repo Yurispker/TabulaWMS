@@ -53,7 +53,7 @@ export function EditProductPage({ user, product, onCancel, onUpdated }) {
 
     try {
       await apiClient.put(
-        `/api/products/${encodeURIComponent(product.sku)}`,
+        `/api/v1/products/${encodeURIComponent(product.sku)}`,
         {
           sku,
           name,

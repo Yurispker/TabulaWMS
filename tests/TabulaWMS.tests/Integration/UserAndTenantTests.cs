@@ -59,7 +59,7 @@ public class TenantProvisioningAndLoginTests : IClassFixture<IntegrationTestData
         var tenant = CreateTenantCredentials();
         await ProvisionTenantAsSystemAdminAsync(tenant);
 
-        using var tenantLoginResponse = await _client.PostAsJsonAsync("/api/auth/login", new
+        using var tenantLoginResponse = await _client.PostAsJsonAsync("/api/v1/auth/login", new
         {
             Email = tenant.Email,
             Password = tenant.Password
@@ -74,7 +74,7 @@ public class TenantProvisioningAndLoginTests : IClassFixture<IntegrationTestData
 
     private async Task<string> LoginAsSystemAdminAsync()
     {
-        using var response = await _client.PostAsJsonAsync("/api/auth/login", new
+        using var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new
         {
             Email = SystemAdminEmail,
             Password = SystemAdminPassword
@@ -92,7 +92,7 @@ public class TenantProvisioningAndLoginTests : IClassFixture<IntegrationTestData
     private async Task ProvisionTenantAsSystemAdminAsync(TenantCredentials tenant)
     {
         var token = await LoginAsSystemAdminAsync();
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/admin/tenants/provision")
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/admin/tenants/provision")
         {
             Content = JsonContent.Create(new
             {

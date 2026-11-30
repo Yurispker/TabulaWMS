@@ -54,7 +54,7 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct, onDeleted }
       setErrorMessage("");
 
       try {
-        const response = await apiClient.get("/api/products", {
+        const response = await apiClient.get("/api/v1/products", {
           params: { pageNumber, pageSize, searchTerm },
           headers: { Authorization: `Bearer ${user.token}` },
           signal: controller.signal,
@@ -119,7 +119,7 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct, onDeleted }
     let wasDeleted = false;
 
     try {
-      await apiClient.delete(`/api/products/${encodeURIComponent(product.sku)}`, {
+      await apiClient.delete(`/api/v1/products/${encodeURIComponent(product.sku)}`, {
         headers: { Authorization: `Bearer ${user.token}` },
       });
       wasDeleted = true;

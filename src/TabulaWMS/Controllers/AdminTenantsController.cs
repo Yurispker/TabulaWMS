@@ -7,7 +7,7 @@ namespace TabulaWMS.Controllers;
 
 [Authorize(Roles = "SuperAdmin")]
 [ApiController]
-[Route("api/admin/tenants")]
+[Route("api/v1/admin/tenants")]
 public class AdminTenantsController : ControllerBase
 {
     private readonly ITenantProvisioningService _provisioningService;

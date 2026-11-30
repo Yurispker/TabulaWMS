@@ -8,7 +8,7 @@ namespace TabulaWMS.Controllers;
 
 
 [ApiController]
-[Route("api/products")]
+[Route("api/v1/products")]
 public class ProductsController : ControllerBase
 {
     private readonly IProductService _productService;
@@ -21,7 +21,7 @@ public class ProductsController : ControllerBase
         _logger = logger;
     }
 
-    // GET /api/products
+    // GET /api/v1/products
     [HttpGet]
     [Authorize(Policy = Permissions.ViewProducts)]
     public async Task<IActionResult> GetProducts(
@@ -58,7 +58,7 @@ public class ProductsController : ControllerBase
         }
     }
 
-    // POST /api/products
+    // POST /api/v1/products
     [HttpPost]
     [Authorize(Policy = Permissions.CreateProducts)]
     public async Task<IActionResult> IngestProduct([FromBody] ProductDto dto)

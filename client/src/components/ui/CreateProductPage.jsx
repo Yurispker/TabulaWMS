@@ -41,7 +41,7 @@ export function CreateProductPage({ user, onCancel, onCreated }) {
 
     try {
       await apiClient.post(
-        "/api/products",
+        "/api/v1/products",
         {
           sku,
           name,

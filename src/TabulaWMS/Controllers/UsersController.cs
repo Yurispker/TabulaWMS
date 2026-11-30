@@ -7,7 +7,7 @@ using TabulaWMS.Constants;
 using TabulaWMS.DTOs;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/v1/[controller]")]
 [Authorize(Policy = Permissions.ManageAccounts)]
 public class UsersController : ControllerBase
 {

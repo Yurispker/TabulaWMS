@@ -6,7 +6,7 @@ using TabulaWMS.Constants;
 namespace TabulaWMS.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/v1/[controller]")]
 [Authorize(Policy = Permissions.ManageRoles)]
 
 public class RolesController : ControllerBase

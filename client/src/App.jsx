@@ -38,7 +38,7 @@ function App() {
 
     try {
       // Sends { email, password } to the login endpoint
-      const response = await apiClient.post("/api/auth/login", {
+      const response = await apiClient.post("/api/v1/auth/login", {
         email: trimmedEmail,
         password,
       });

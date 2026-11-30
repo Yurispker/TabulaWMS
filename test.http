@@ -1,4 +1,4 @@
-POST http://localhost:5063/api/products
+POST http://localhost:5063/api/v1/products
 Content-Type: application/json
 
 {
@@ -9,7 +9,7 @@ Content-Type: application/json
 }
 
 ###
-PUT http://localhost:5063/api/products/TSHIRT-BLK-001
+PUT http://localhost:5063/api/v1/products/TSHIRT-BLK-001
 Content-Type: application/json
 
 {
@@ -19,4 +19,4 @@ Content-Type: application/json
 }
 
 ###
-DELETE http://localhost:5063/api/products/TSHIRT-BLK-001
+DELETE http://localhost:5063/api/v1/products/TSHIRT-BLK-001

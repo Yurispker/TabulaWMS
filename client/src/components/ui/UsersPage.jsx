@@ -28,7 +28,7 @@ export function UsersPage({ user }) {
       setErrorMessage("");
 
       try {
-        const response = await apiClient.get("/api/users", {
+        const response = await apiClient.get("/api/v1/users", {
           headers: { Authorization: `Bearer ${user.token}` },
           signal: controller.signal,
         });

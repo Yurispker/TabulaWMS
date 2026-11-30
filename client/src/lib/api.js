@@ -37,8 +37,8 @@ apiClient.interceptors.response.use(
       error.response?.status === 401 &&
       originalRequest &&
       !originalRequest._retry &&
-      !originalRequest.url?.includes("/api/auth/refresh") &&
-      !originalRequest.url?.includes("/api/auth/login")
+      !originalRequest.url?.includes("/api/v1/auth/refresh") &&
+      !originalRequest.url?.includes("/api/v1/auth/login")
     )
     
     {
@@ -60,7 +60,7 @@ apiClient.interceptors.response.use(
         if (!refreshToken) throw new Error("Missing refresh token");
 
         // Match the exact body shape of the DTO
-        const refreshRes = await apiClient.post("/api/auth/refresh", {
+        const refreshRes = await apiClient.post("/api/v1/auth/refresh", {
           accessToken: currentToken,
           refreshToken
         });
