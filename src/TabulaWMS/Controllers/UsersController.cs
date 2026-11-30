@@ -25,6 +25,38 @@ public class UsersController : ControllerBase
         _authorizationService = authorizationService;
     }
 
+    [HttpDelete("{userId}")]
+    public async Task<IActionResult> DeleteUser(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user == null)
+        {
+            return NotFound(new { message = "User not found." });
+        }
+
+        var isAdmin = string.Equals(user.Role, Roles.Admin, StringComparison.OrdinalIgnoreCase)
+            || await _userManager.IsInRoleAsync(user, Roles.Admin);
+        if (isAdmin)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "Admin users cannot be deleted."
+            });
+        }
+
+        var result = await _userManager.DeleteAsync(user);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new
+            {
+                message = "User could not be deleted.",
+                errors = result.Errors
+            });
+        }
+
+        return NoContent();
+    }
+
     // View all users (Admin only)
     [HttpGet]
     [AllowAnonymous]
