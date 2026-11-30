@@ -9,12 +9,67 @@ using Microsoft.Extensions.Options;
 using Moq;
 using TabulaWMS.Constants;
 using TabulaWMS.Controllers;
+using TabulaWMS.DTOs;
 using TabulaWMS.Models;
 
 namespace TabulaWMS.Tests;
 
 public class UsersControllerTests
 {
+    [Fact]
+    public async Task UpdateUser_UpdatesOnlyNameForUserFoundById()
+    {
+        var userManager = CreateUserManagerMock();
+        var user = new User
+        {
+            Id = "user-id",
+            Email = "user@example.com",
+            Name = "Old name",
+            Role = Roles.None,
+            CreatedBy = "admin@example.com"
+        };
+        userManager.Setup(manager => manager.FindByIdAsync(user.Id)).ReturnsAsync(user);
+        userManager.Setup(manager => manager.UpdateAsync(user)).ReturnsAsync(IdentityResult.Success);
+        var controller = new UsersController(userManager.Object, null!, null!);
+
+        var result = await controller.UpdateUser(user.Id, new UpdateUserDto { Name = "  New name  " });
+
+        var response = Assert.IsType<OkObjectResult>(result);
+        var updatedUser = Assert.IsType<UserResponseDto>(response.Value);
+        Assert.Equal("New name", updatedUser.Name);
+        Assert.Equal("user@example.com", user.Email);
+        Assert.Equal(Roles.None, user.Role);
+        Assert.Equal("admin@example.com", user.CreatedBy);
+        userManager.Verify(manager => manager.FindByIdAsync(user.Id), Times.Once);
+        userManager.Verify(manager => manager.UpdateAsync(user), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateUser_WhenUserDoesNotExist_ReturnsNotFound()
+    {
+        var userManager = CreateUserManagerMock();
+        userManager.Setup(manager => manager.FindByIdAsync("missing-id")).ReturnsAsync((User?)null);
+        var controller = new UsersController(userManager.Object, null!, null!);
+
+        var result = await controller.UpdateUser("missing-id", new UpdateUserDto { Name = "New name" });
+
+        Assert.IsType<NotFoundObjectResult>(result);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task UpdateUser_WhenNameIsBlank_ReturnsBadRequest(string name)
+    {
+        var userManager = CreateUserManagerMock();
+        var controller = new UsersController(userManager.Object, null!, null!);
+
+        var result = await controller.UpdateUser("user-id", new UpdateUserDto { Name = name });
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        userManager.Verify(manager => manager.FindByIdAsync(It.IsAny<string>()), Times.Never);
+    }
+
     [Fact]
     public async Task DeleteUser_WhenTargetIsAdmin_ReturnsForbiddenWithoutDeleting()
     {

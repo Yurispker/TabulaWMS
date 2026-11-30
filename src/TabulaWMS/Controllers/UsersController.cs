@@ -25,6 +25,46 @@ public class UsersController : ControllerBase
         _authorizationService = authorizationService;
     }
 
+    [HttpPut("{userId}")]
+    public async Task<IActionResult> UpdateUser(string userId, [FromBody] UpdateUserDto model)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return BadRequest(new { message = "User ID is required." });
+        }
+
+        if (model == null || string.IsNullOrWhiteSpace(model.Name))
+        {
+            return BadRequest(new { message = "User name cannot be empty or whitespace." });
+        }
+
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user == null)
+        {
+            return NotFound(new { message = "User not found." });
+        }
+
+        user.Name = model.Name.Trim();
+        var result = await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new
+            {
+                message = "User could not be updated.",
+                errors = result.Errors
+            });
+        }
+
+        return Ok(new UserResponseDto
+        {
+            Id = user.Id,
+            Email = user.Email!,
+            Name = user.Name,
+            Role = user.Role,
+            CreatedBy = user.CreatedBy
+        });
+    }
+
     [HttpDelete("{userId}")]
     public async Task<IActionResult> DeleteUser(string userId)
     {

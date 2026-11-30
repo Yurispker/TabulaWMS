@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace TabulaWMS.DTOs;
 
 public class UpdateRoleDto
@@ -16,7 +18,8 @@ public class UserResponseDto
 
 public class UpdateUserDto
 {
-    public string Email { get; set; } = string.Empty;
+    [Required]
+    public string Name { get; set; } = string.Empty;
 }
 
 public class UnlockUserDto
