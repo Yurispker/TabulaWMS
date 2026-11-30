@@ -22,6 +22,13 @@ public class RolesController : ControllerBase
     public record CreateRoleRequest(string RoleName);
     public record PermissionRequest(string Permission);
 
+    [HttpGet]
+    public async Task<IActionResult> GetAllRoles()
+    {
+        var roles = await _roleService.GetAllRolesAsync();
+        return Ok(roles);
+    }
+
     // Creates a new custom role.
     [HttpPost]
     public async Task<IActionResult> CreateRole([FromBody] CreateRoleRequest request)
