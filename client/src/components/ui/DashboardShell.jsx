@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { ProductsPage } from "@/components/ui/ProductsPage";
 import { CreateProductPage } from "@/components/ui/CreateProductPage";
 import { EditProductPage } from "@/components/ui/EditProductPage";
+import { UsersPage } from "@/components/ui/UsersPage";
 
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -185,7 +186,7 @@ export function DashboardShell({ user, onLogout }) {
           </h1>
         </header>
 
-        <main className={cn("flex-1 p-4 md:p-6", activeTab === "products" && "flex flex-col")}>
+        <main className={cn("flex-1 p-4 md:p-6", ["products", "users"].includes(activeTab) && "flex flex-col")}>
           {activeTab === "dashboard" && (
             <div className="rounded-xl border border-border bg-card p-6 shadow-xs">
               <h2 className="text-lg font-medium">Warehouse Overview</h2>
@@ -238,6 +239,12 @@ export function DashboardShell({ user, onLogout }) {
               <p className="mt-1 text-sm text-muted-foreground">
                 Inbound and outbound warehouse orders will appear here.
               </p>
+            </div>
+          )}
+
+          {activeTab === "users" && (
+            <div className="mt-auto">
+              <UsersPage user={user} />
             </div>
           )}
         </main>
