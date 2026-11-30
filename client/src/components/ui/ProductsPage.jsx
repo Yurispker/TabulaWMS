@@ -6,7 +6,7 @@ import { LoaderCircle } from "lucide-react";
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 const SEARCH_DEBOUNCE_MS = 300;
 
-export function ProductsPage({ user, onCreateProduct, onEditProduct }) {
+export function ProductsPage({ user, onCreateProduct, onEditProduct, onDeleted }) {
   const [products, setProducts] = useState([]);
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -17,7 +17,6 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct }) {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [deleteErrorMessage, setDeleteErrorMessage] = useState("");
-  const [deleteStatusMessage, setDeleteStatusMessage] = useState("");
   const [deletingSku, setDeletingSku] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const latestSearchInputRef = useRef(searchInput);
@@ -113,7 +112,6 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct }) {
 
     setDeletingSku(product.sku);
     setDeleteErrorMessage("");
-    setDeleteStatusMessage("");
 
     let wasDeleted = false;
 
@@ -151,7 +149,7 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct }) {
     }
 
     if (wasDeleted) {
-      setDeleteStatusMessage(`Product ${product.sku} deleted.`);
+      onDeleted(product.sku);
       if (products.length === 1 && pageNumber > 1) {
         setPageNumber((current) => current - 1);
       }
@@ -199,11 +197,6 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct }) {
       {deleteErrorMessage && (
         <p role="alert" className="mb-3 text-sm text-destructive">
           {deleteErrorMessage}
-        </p>
-      )}
-      {deleteStatusMessage && (
-        <p role="status" className="mb-3 text-sm text-muted-foreground">
-          {deleteStatusMessage}
         </p>
       )}
       {/* Product results */}

@@ -224,6 +224,9 @@ export function DashboardShell({ user, onLogout }) {
                   user={user}
                   onCreateProduct={() => setIsCreatingProduct(true)}
                   onEditProduct={setProductToEdit}
+                  onDeleted={(sku) =>
+                    setSuccessNotice({ message: `Product ${sku} deleted successfully.` })
+                  }
                 />
               )}
             </div>
