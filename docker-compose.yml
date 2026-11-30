@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:15.3-alpine
-    container_name: tabulawms_postgres
+    container_name: tabula-postgres
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres

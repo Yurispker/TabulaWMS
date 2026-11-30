@@ -12,12 +12,16 @@ using TabulaWMS.Middleware;
 using TabulaWMS.Constants;
 using Scalar.AspNetCore;
 using Microsoft.OpenApi;
+using Npgsql;
 
 
 
 var runTenantMigrations = args.Contains("--migrate-tenants", StringComparer.OrdinalIgnoreCase);
+var checkDatabase = args.Contains("--check-database", StringComparer.OrdinalIgnoreCase);
 var builderArgs = args
-    .Where(argument => !string.Equals(argument, "--migrate-tenants", StringComparison.OrdinalIgnoreCase))
+    .Where(argument =>
+        !string.Equals(argument, "--migrate-tenants", StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(argument, "--check-database", StringComparison.OrdinalIgnoreCase))
     .ToArray();
 var builder = WebApplication.CreateBuilder(builderArgs);
 
@@ -157,6 +161,46 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+if (checkDatabase)
+{
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        Console.Error.WriteLine("The DefaultConnection connection string is not configured.");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    using var scope = app.Services.CreateScope();
+    var adminContext = scope.ServiceProvider.GetRequiredService<AdminDbContext>();
+    var actualDatabase = await adminContext.Database
+        .SqlQueryRaw<string>("SELECT current_database() AS \"Value\"")
+        .SingleAsync();
+    var expectedDatabase = new NpgsqlConnectionStringBuilder(connectionString).Database;
+
+    if (!string.Equals(actualDatabase, expectedDatabase, StringComparison.Ordinal))
+    {
+        Console.Error.WriteLine(
+            $"Connected to database '{actualDatabase}', but the configured database is '{expectedDatabase}'.");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    var hasTenantDirectory = await adminContext.Database
+        .SqlQueryRaw<bool>("SELECT to_regclass('public.\"TenantUserDirectory\"') IS NOT NULL AS \"Value\"")
+        .SingleAsync();
+    if (!hasTenantDirectory)
+    {
+        Console.Error.WriteLine(
+            $"Database '{actualDatabase}' does not contain the TabulaWMS public tenant directory.");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    Console.WriteLine($"Verified TabulaWMS database '{actualDatabase}'.");
+    return;
+}
 
 if (runTenantMigrations)
 {
