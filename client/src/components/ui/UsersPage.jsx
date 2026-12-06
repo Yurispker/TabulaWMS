@@ -5,7 +5,7 @@ import { LoaderCircle, Plus } from "lucide-react";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
-export function UsersPage({ user }) {
+export function UsersPage({ user, onDeleted }) {
   const [users, setUsers] = useState([]);
   const [searchInput, setSearchInput] = useState("");
   const [pageNumber, setPageNumber] = useState(1);
@@ -13,6 +13,8 @@ export function UsersPage({ user }) {
   const [isLoading, setIsLoading] = useState(true);
   const [hasLoadedUsers, setHasLoadedUsers] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [deleteErrorMessage, setDeleteErrorMessage] = useState("");
+  const [deletingUserId, setDeletingUserId] = useState("");
 
   useEffect(() => {
     if (!user?.token) {
@@ -83,6 +85,63 @@ export function UsersPage({ user }) {
   const startIndex = (pageNumber - 1) * pageSize;
   const visibleUsers = filteredUsers.slice(startIndex, startIndex + pageSize);
 
+  const handleDeleteUser = async (listedUser) => {
+    if (!user?.token) {
+      setDeleteErrorMessage("Your session token is missing. Please sign in again.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Are you sure you want to delete user ${listedUser.name || listedUser.email}?`
+    );
+    if (!confirmed) return;
+
+    setDeletingUserId(listedUser.id);
+    setDeleteErrorMessage("");
+
+    try {
+      await apiClient.delete(`/api/v1/users/${encodeURIComponent(listedUser.id)}`, {
+        headers: { Authorization: `Bearer ${user.token}` },
+      });
+
+      setUsers((currentUsers) =>
+        currentUsers.filter((currentUser) => currentUser.id !== listedUser.id)
+      );
+      if (visibleUsers.length === 1 && pageNumber > 1) {
+        setPageNumber((currentPage) => currentPage - 1);
+      }
+      onDeleted(listedUser.name || listedUser.email);
+    } catch (error) {
+      const responseData = error.response?.data;
+      const responseMessage =
+        typeof responseData === "string"
+          ? responseData
+          : responseData?.message || responseData?.error || responseData?.Error;
+
+      if (error.response?.status === 401) {
+        setDeleteErrorMessage("Your session has expired. Please sign in again.");
+      } else if (error.response?.status === 403) {
+        setDeleteErrorMessage(responseMessage || "You do not have permission to delete this user.");
+      } else if (error.response?.status === 404) {
+        setDeleteErrorMessage("This user no longer exists.");
+        setUsers((currentUsers) =>
+          currentUsers.filter((currentUser) => currentUser.id !== listedUser.id)
+        );
+        if (visibleUsers.length === 1 && pageNumber > 1) {
+          setPageNumber((currentPage) => currentPage - 1);
+        }
+      } else if (responseMessage) {
+        setDeleteErrorMessage(responseMessage);
+      } else if (error.request) {
+        setDeleteErrorMessage("Could not reach the server while deleting the user.");
+      } else {
+        setDeleteErrorMessage(error.message || "Could not delete the user.");
+      }
+    } finally {
+      setDeletingUserId("");
+    }
+  };
+
   return (
     <>
       <Button
@@ -127,11 +186,16 @@ export function UsersPage({ user }) {
             {errorMessage}
           </p>
         ) : null}
+        {deleteErrorMessage ? (
+          <p role="alert" className="mb-3 text-sm text-destructive">
+            {deleteErrorMessage}
+          </p>
+        ) : null}
 
         <div className="overflow-x-auto">
           <table
             aria-busy={isLoading}
-            className="w-full min-w-[640px] text-left text-sm"
+            className="w-full min-w-160 text-left text-sm"
           >
             <thead>
               <tr className="border-b border-border text-muted-foreground">
@@ -192,10 +256,10 @@ export function UsersPage({ user }) {
                         <Button
                           type="button"
                           variant="destructive"
-                          disabled
-                          title="User deletion is not available yet."
+                          disabled={Boolean(deletingUserId) || isLoading}
+                          onClick={() => handleDeleteUser(listedUser)}
                         >
-                          Delete
+                          {deletingUserId === listedUser.id ? "Deleting..." : "Delete"}
                         </Button>
                       </div>
                     </td>
@@ -211,6 +275,7 @@ export function UsersPage({ user }) {
             Users per page
             <select
               value={pageSize}
+              disabled={Boolean(deletingUserId)}
               onChange={(event) => {
                 setPageSize(Number(event.target.value));
                 setPageNumber(1);
@@ -233,7 +298,7 @@ export function UsersPage({ user }) {
               <Button
                 type="button"
                 variant="outline"
-                disabled={pageNumber <= 1 || isLoading}
+                disabled={pageNumber <= 1 || isLoading || Boolean(deletingUserId)}
                 onClick={() => setPageNumber((current) => current - 1)}
               >
                 Previous
@@ -244,6 +309,7 @@ export function UsersPage({ user }) {
                 disabled={
                   pageNumber >= Math.ceil(filteredUsers.length / pageSize) ||
                   isLoading ||
+                  Boolean(deletingUserId) ||
                   Boolean(errorMessage)
                 }
                 onClick={() => setPageNumber((current) => current + 1)}

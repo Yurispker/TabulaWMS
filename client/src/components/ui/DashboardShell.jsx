@@ -244,7 +244,12 @@ export function DashboardShell({ user, onLogout }) {
 
           {activeTab === "users" && (
             <div className="mt-auto">
-              <UsersPage user={user} />
+              <UsersPage
+                user={user}
+                onDeleted={(name) =>
+                  setSuccessNotice({ message: `User ${name} deleted successfully.` })
+                }
+              />
             </div>
           )}
         </main>
