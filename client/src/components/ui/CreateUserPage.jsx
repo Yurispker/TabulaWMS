@@ -40,9 +40,15 @@ export function CreateUserPage({ user, onCancel, onCreated }) {
           throw new Error("The server returned an invalid roles response.");
         }
 
-        const availableRoles = ["None", ...response.data
-          .filter((role) => role && role !== "Admin")
-          .filter((role, index, allRoles) => allRoles.indexOf(role) === index)]
+        const availableRoles = [...new Set(
+          [
+            "None",
+            ...response.data.filter((role) =>
+              role &&
+              role !== "Admin"
+            ),
+          ]
+        )]
           .sort((first, second) => {
             if (first === "None") return -1;
             if (second === "None") return 1;

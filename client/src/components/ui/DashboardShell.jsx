@@ -203,7 +203,7 @@ export function DashboardShell({ user, onLogout }) {
           )}
 
           {activeTab === "products" && (
-            <div className="mt-auto">
+            <div className={isCreatingProduct || productToEdit ? "" : "mt-auto"}>
               {isCreatingProduct ? (
                 <CreateProductPage
                   user={user}
@@ -248,7 +248,7 @@ export function DashboardShell({ user, onLogout }) {
           )}
 
           {activeTab === "users" && (
-            <div className="mt-auto">
+            <div className={isCreatingUser ? "" : "mt-auto"}>
               {isCreatingUser ? (
                 <CreateUserPage
                   user={user}
