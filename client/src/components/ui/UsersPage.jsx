@@ -5,7 +5,7 @@ import { LoaderCircle, Plus } from "lucide-react";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
-export function UsersPage({ user, onDeleted }) {
+export function UsersPage({ user, onCreateUser, onDeleted }) {
   const [users, setUsers] = useState([]);
   const [searchInput, setSearchInput] = useState("");
   const [pageNumber, setPageNumber] = useState(1);
@@ -147,8 +147,8 @@ export function UsersPage({ user, onDeleted }) {
       <Button
         type="button"
         className="mb-4"
-        disabled
-        title="User creation is not available yet."
+        onClick={onCreateUser}
+        disabled={Boolean(deletingUserId) || isLoading}
       >
         <Plus className="size-4" aria-hidden="true" />
         Create new user

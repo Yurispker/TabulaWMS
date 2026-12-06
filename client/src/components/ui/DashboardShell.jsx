@@ -16,6 +16,7 @@ import { ProductsPage } from "@/components/ui/ProductsPage";
 import { CreateProductPage } from "@/components/ui/CreateProductPage";
 import { EditProductPage } from "@/components/ui/EditProductPage";
 import { UsersPage } from "@/components/ui/UsersPage";
+import { CreateUserPage } from "@/components/ui/CreateUserPage";
 
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
 export function DashboardShell({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [isCreatingProduct, setIsCreatingProduct] = useState(false);
+  const [isCreatingUser, setIsCreatingUser] = useState(false);
   const [productToEdit, setProductToEdit] = useState(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -45,6 +47,7 @@ export function DashboardShell({ user, onLogout }) {
   const handleSelectNav = (id) => {
     setActiveTab(id);
     setIsCreatingProduct(false);
+    setIsCreatingUser(false);
     setProductToEdit(null);
     setMobileOpen(false);
   };
@@ -182,7 +185,9 @@ export function DashboardShell({ user, onLogout }) {
               ? "Create product"
               : productToEdit
                 ? "Edit product"
-                : activeItem?.label}
+                : isCreatingUser
+                  ? "Create user"
+                  : activeItem?.label}
           </h1>
         </header>
 
@@ -244,12 +249,25 @@ export function DashboardShell({ user, onLogout }) {
 
           {activeTab === "users" && (
             <div className="mt-auto">
-              <UsersPage
-                user={user}
-                onDeleted={(name) =>
-                  setSuccessNotice({ message: `User ${name} deleted successfully.` })
-                }
-              />
+              {isCreatingUser ? (
+                <CreateUserPage
+                  user={user}
+                  onCancel={() => setIsCreatingUser(false)}
+                  onCreated={(name) => {
+                    setIsCreatingUser(false);
+                    setActiveTab("users");
+                    setSuccessNotice({ message: `User ${name} created successfully.` });
+                  }}
+                />
+              ) : (
+                <UsersPage
+                  user={user}
+                  onCreateUser={() => setIsCreatingUser(true)}
+                  onDeleted={(name) =>
+                    setSuccessNotice({ message: `User ${name} deleted successfully.` })
+                  }
+                />
+              )}
             </div>
           )}
         </main>
