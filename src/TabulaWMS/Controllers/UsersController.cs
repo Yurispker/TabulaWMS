@@ -33,9 +33,11 @@ public class UsersController : ControllerBase
             return BadRequest(new { message = "User ID is required." });
         }
 
-        if (model == null || string.IsNullOrWhiteSpace(model.Name))
+        if (model == null
+            || string.IsNullOrWhiteSpace(model.Name)
+            || string.IsNullOrWhiteSpace(model.Role))
         {
-            return BadRequest(new { message = "User name cannot be empty or whitespace." });
+            return BadRequest(new { message = "User name and role cannot be empty or whitespace." });
         }
 
         var user = await _userManager.FindByIdAsync(userId);
@@ -44,7 +46,22 @@ public class UsersController : ControllerBase
             return NotFound(new { message = "User not found." });
         }
 
+        if (!await _roleManager.RoleExistsAsync(model.Role))
+        {
+            return BadRequest(new { message = $"Role '{model.Role}' does not exist." });
+        }
+
+        if (!await _userManager.IsInRoleAsync(user, model.Role))
+        {
+            var roleResult = await _userManager.AddToRoleAsync(user, model.Role);
+            if (!roleResult.Succeeded)
+            {
+                return BadRequest(roleResult.Errors);
+            }
+        }
+
         user.Name = model.Name.Trim();
+        user.Role = model.Role;
         var result = await _userManager.UpdateAsync(user);
         if (!result.Succeeded)
         {
@@ -131,38 +148,6 @@ public class UsersController : ControllerBase
             .ToListAsync();
 
         return Ok(users);
-    }
-
-    // POST: api/users/{userId}/roles
-    [HttpPost("{userId}/roles")]
-    public async Task<IActionResult> AddRoleToUser(string userId, [FromBody] UpdateRoleDto model)
-    {
-        var user = await _userManager.FindByIdAsync(userId);
-        if (user == null)
-        {
-            return NotFound(new { message = "User not found." });
-        }
-
-        if (!await _roleManager.RoleExistsAsync(model.Role))
-        {
-            return BadRequest(new { message = $"Role '{model.Role}' does not exist." });
-        }
-
-        if (await _userManager.IsInRoleAsync(user, model.Role))
-        {
-            return BadRequest(new { message = "User already has this role assigned." });
-        }
-
-        var result = await _userManager.AddToRoleAsync(user, model.Role);
-        if (!result.Succeeded)
-        {
-            return BadRequest(result.Errors);
-        }
-
-        user.Role = model.Role;
-        await _userManager.UpdateAsync(user);
-
-        return Ok(new { message = $"Successfully assigned role '{model.Role}' to user {user.Email}." });
     }
 
     // DELETE endpoint to remove a role from a user

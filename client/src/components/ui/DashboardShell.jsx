@@ -49,6 +49,7 @@ export function DashboardShell({ user, onLogout }) {
     setIsCreatingProduct(false);
     setIsCreatingUser(false);
     setProductToEdit(null);
+    setUserToEdit(null);
     setMobileOpen(false);
   };
 

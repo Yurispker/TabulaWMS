@@ -18,7 +18,6 @@ public class RolesController : ControllerBase
         _roleService = roleService;
     }
 
-    // DTO records for handling incoming JSON request bodies
     public record CreateRoleRequest(string RoleName);
     public record PermissionRequest(string Permission);
 
