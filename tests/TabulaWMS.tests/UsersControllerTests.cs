@@ -78,6 +78,51 @@ public class UsersControllerTests
         userManager.Verify(manager => manager.UpdateAsync(It.IsAny<User>()), Times.Never);
     }
 
+    [Theory]
+    [InlineData(Roles.None)]
+    [InlineData("Supervisor")]
+    public async Task UpdateUser_WhenChangingAdminRole_ReturnsBadRequest(string role)
+    {
+        var userManager = CreateUserManagerMock();
+        var roleManager = CreateRoleManagerMock();
+        var user = new User { Id = "admin-id", Role = Roles.Admin };
+        userManager.Setup(manager => manager.FindByIdAsync(user.Id)).ReturnsAsync(user);
+        var controller = new UsersController(userManager.Object, roleManager.Object, null!);
+
+        var result = await controller.UpdateUser(user.Id, new UpdateUserDto
+        {
+            Name = "Updated name",
+            Role = role
+        });
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        roleManager.Verify(manager => manager.RoleExistsAsync(It.IsAny<string>()), Times.Never);
+        userManager.Verify(manager => manager.AddToRoleAsync(It.IsAny<User>(), It.IsAny<string>()), Times.Never);
+        userManager.Verify(manager => manager.UpdateAsync(It.IsAny<User>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateUser_WhenAdminIdentityRoleExists_CannotChangeRole()
+    {
+        var userManager = CreateUserManagerMock();
+        var roleManager = CreateRoleManagerMock();
+        var user = new User { Id = "admin-id", Role = Roles.None };
+        userManager.Setup(manager => manager.FindByIdAsync(user.Id)).ReturnsAsync(user);
+        userManager.Setup(manager => manager.IsInRoleAsync(user, Roles.Admin)).ReturnsAsync(true);
+        var controller = new UsersController(userManager.Object, roleManager.Object, null!);
+
+        var result = await controller.UpdateUser(user.Id, new UpdateUserDto
+        {
+            Name = "Updated name",
+            Role = "Supervisor"
+        });
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        roleManager.Verify(manager => manager.RoleExistsAsync(It.IsAny<string>()), Times.Never);
+        userManager.Verify(manager => manager.AddToRoleAsync(It.IsAny<User>(), It.IsAny<string>()), Times.Never);
+        userManager.Verify(manager => manager.UpdateAsync(It.IsAny<User>()), Times.Never);
+    }
+
     [Fact]
     public async Task UpdateUser_WhenRoleIsAlreadyAssigned_DoesNotAddItAgain()
     {

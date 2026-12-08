@@ -46,8 +46,16 @@ public class UsersController : ControllerBase
             return NotFound(new { message = "User not found." });
         }
 
-        if (string.Equals(model.Role, Roles.Admin, StringComparison.OrdinalIgnoreCase)
-            && !string.Equals(user.Role, Roles.Admin, StringComparison.OrdinalIgnoreCase))
+        var isAdmin = string.Equals(user.Role, Roles.Admin, StringComparison.OrdinalIgnoreCase)
+            || await _userManager.IsInRoleAsync(user, Roles.Admin);
+        var isRequestingAdmin = string.Equals(model.Role, Roles.Admin, StringComparison.OrdinalIgnoreCase);
+
+        if (isAdmin && !isRequestingAdmin)
+        {
+            return BadRequest(new { message = "The Admin role cannot be changed." });
+        }
+
+        if (!isAdmin && isRequestingAdmin)
         {
             return BadRequest(new { message = "The Admin role cannot be assigned through user updates." });
         }
@@ -67,7 +75,7 @@ public class UsersController : ControllerBase
         }
 
         user.Name = model.Name.Trim();
-        user.Role = model.Role;
+        user.Role = isAdmin ? Roles.Admin : model.Role;
         var result = await _userManager.UpdateAsync(user);
         if (!result.Succeeded)
         {
