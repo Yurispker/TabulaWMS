@@ -15,6 +15,9 @@ import { cn } from "@/lib/utils";
 import { ProductsPage } from "@/components/ui/ProductsPage";
 import { CreateProductPage } from "@/components/ui/CreateProductPage";
 import { EditProductPage } from "@/components/ui/EditProductPage";
+import { UsersPage } from "@/components/ui/UsersPage";
+import { CreateUserPage } from "@/components/ui/CreateUserPage";
+import { EditUserPage } from "@/components/ui/EditUserPage";
 
 const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -26,7 +29,9 @@ const NAV_ITEMS = [
 export function DashboardShell({ user, onLogout }) {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [isCreatingProduct, setIsCreatingProduct] = useState(false);
+  const [isCreatingUser, setIsCreatingUser] = useState(false);
   const [productToEdit, setProductToEdit] = useState(null);
+  const [userToEdit, setUserToEdit] = useState(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [successNotice, setSuccessNotice] = useState();
@@ -44,7 +49,9 @@ export function DashboardShell({ user, onLogout }) {
   const handleSelectNav = (id) => {
     setActiveTab(id);
     setIsCreatingProduct(false);
+    setIsCreatingUser(false);
     setProductToEdit(null);
+    setUserToEdit(null);
     setMobileOpen(false);
   };
 
@@ -181,11 +188,15 @@ export function DashboardShell({ user, onLogout }) {
               ? "Create product"
               : productToEdit
                 ? "Edit product"
-                : activeItem?.label}
+                : isCreatingUser
+                  ? "Create user"
+                    : userToEdit
+                      ? "Edit user"
+                      : activeItem?.label}
           </h1>
         </header>
 
-        <main className={cn("flex-1 p-4 md:p-6", activeTab === "products" && "flex flex-col")}>
+        <main className={cn("flex-1 p-4 md:p-6", ["products", "users"].includes(activeTab) && "flex flex-col")}>
           {activeTab === "dashboard" && (
             <div className="rounded-xl border border-border bg-card p-6 shadow-xs">
               <h2 className="text-lg font-medium">Warehouse Overview</h2>
@@ -197,7 +208,7 @@ export function DashboardShell({ user, onLogout }) {
           )}
 
           {activeTab === "products" && (
-            <div className="mt-auto">
+            <div className={isCreatingProduct || productToEdit ? "" : "mt-auto"}>
               {isCreatingProduct ? (
                 <CreateProductPage
                   user={user}
@@ -224,6 +235,9 @@ export function DashboardShell({ user, onLogout }) {
                   user={user}
                   onCreateProduct={() => setIsCreatingProduct(true)}
                   onEditProduct={setProductToEdit}
+                  onDeleted={(sku) =>
+                    setSuccessNotice({ message: `Product ${sku} deleted successfully.` })
+                  }
                 />
               )}
             </div>
@@ -235,6 +249,44 @@ export function DashboardShell({ user, onLogout }) {
               <p className="mt-1 text-sm text-muted-foreground">
                 Inbound and outbound warehouse orders will appear here.
               </p>
+            </div>
+          )}
+
+          {activeTab === "users" && (
+            <div className={isCreatingUser || userToEdit ? "" : "mt-auto"}>
+              {isCreatingUser ? (
+                <CreateUserPage
+                  user={user}
+                  onCancel={() => setIsCreatingUser(false)}
+                  onCreated={(name) => {
+                    setIsCreatingUser(false);
+                    setActiveTab("users");
+                    setSuccessNotice({ message: `User ${name} created successfully.` });
+                  }}
+                />
+              ) : userToEdit ? (
+                <EditUserPage
+                  user={user}
+                  userToEdit={userToEdit}
+                  onCancel={() => setUserToEdit(null)}
+                  onUpdated={(updatedUser) => {
+                    setUserToEdit(null);
+                    setActiveTab("users");
+                    setSuccessNotice({
+                      message: `User ${updatedUser.name} updated successfully.`,
+                    });
+                  }}
+                />
+              ) : (
+                <UsersPage
+                  user={user}
+                  onCreateUser={() => setIsCreatingUser(true)}
+                  onEditUser={setUserToEdit}
+                  onDeleted={(name) =>
+                    setSuccessNotice({ message: `User ${name} deleted successfully.` })
+                  }
+                />
+              )}
             </div>
           )}
         </main>

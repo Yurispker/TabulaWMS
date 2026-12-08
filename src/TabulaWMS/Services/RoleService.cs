@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using TabulaWMS.Models;
 
@@ -11,6 +12,14 @@ public class RoleService
     public RoleService(RoleManager<IdentityRole> roleManager)
     {
         _roleManager = roleManager;
+    }
+
+    public async Task<IReadOnlyList<string>> GetAllRolesAsync()
+    {
+        return await _roleManager.Roles
+            .OrderBy(role => role.Name)
+            .Select(role => role.Name!)
+            .ToListAsync();
     }
 
     // Creates a new base role (e.g., "Supervisor").

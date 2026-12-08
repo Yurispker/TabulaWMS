@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api";
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, Plus } from "lucide-react";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 const SEARCH_DEBOUNCE_MS = 300;
+const DELETE_REFRESH_DELAY_MS = 300;
 
-export function ProductsPage({ user, onCreateProduct, onEditProduct }) {
+export function ProductsPage({ user, onCreateProduct, onEditProduct, onDeleted }) {
   const [products, setProducts] = useState([]);
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -15,9 +16,9 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct }) {
   const [isSearchPending, setIsSearchPending] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoadedProducts, setHasLoadedProducts] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [deleteErrorMessage, setDeleteErrorMessage] = useState("");
-  const [deleteStatusMessage, setDeleteStatusMessage] = useState("");
   const [deletingSku, setDeletingSku] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const latestSearchInputRef = useRef(searchInput);
@@ -53,7 +54,7 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct }) {
       setErrorMessage("");
 
       try {
-        const response = await apiClient.get("/api/products", {
+        const response = await apiClient.get("/api/v1/products", {
           params: { pageNumber, pageSize, searchTerm },
           headers: { Authorization: `Bearer ${user.token}` },
           signal: controller.signal,
@@ -89,6 +90,7 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct }) {
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
+          setHasLoadedProducts(true);
           if (latestSearchInputRef.current.trim() === searchTerm) {
             setIsSearchPending(false);
           }
@@ -113,12 +115,11 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct }) {
 
     setDeletingSku(product.sku);
     setDeleteErrorMessage("");
-    setDeleteStatusMessage("");
 
     let wasDeleted = false;
 
     try {
-      await apiClient.delete(`/api/products/${encodeURIComponent(product.sku)}`, {
+      await apiClient.delete(`/api/v1/products/${encodeURIComponent(product.sku)}`, {
         headers: { Authorization: `Bearer ${user.token}` },
       });
       wasDeleted = true;
@@ -147,11 +148,13 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct }) {
         setDeleteErrorMessage(error.message || "Could not delete the product.");
       }
     } finally {
-      setDeletingSku("");
+      if (!wasDeleted) setDeletingSku("");
     }
 
     if (wasDeleted) {
-      setDeleteStatusMessage(`Product ${product.sku} deleted.`);
+      await new Promise((resolve) => window.setTimeout(resolve, DELETE_REFRESH_DELAY_MS));
+      setDeletingSku("");
+      onDeleted(product.sku);
       if (products.length === 1 && pageNumber > 1) {
         setPageNumber((current) => current - 1);
       }
@@ -163,6 +166,7 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct }) {
     <>
       {/* Product creation action */}
       <Button type="button" className="mb-4" onClick={onCreateProduct}>
+        <Plus className="size-4" aria-hidden="true" />
         Create new product
       </Button>
 
@@ -201,14 +205,9 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct }) {
           {deleteErrorMessage}
         </p>
       )}
-      {deleteStatusMessage && (
-        <p role="status" className="mb-3 text-sm text-muted-foreground">
-          {deleteStatusMessage}
-        </p>
-      )}
       {/* Product results */}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left text-sm">
+        <table aria-busy={isLoading} className="w-full min-w-180 text-left text-sm">
           <thead>
             <tr className="border-b border-border text-muted-foreground">
               <th scope="col" className="px-3 py-2 font-medium">SKU</th>
@@ -220,12 +219,17 @@ export function ProductsPage({ user, onCreateProduct, onEditProduct }) {
             </tr>
           </thead>
           <tbody>
-            {isLoading && !searchTerm?.trim() ? (
-              <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
-                  Loading products...
-                </td>
-              </tr>
+            {isLoading && !hasLoadedProducts ? (
+              Array.from({ length: 5 }, (_, index) => (
+                <tr key={`skeleton-${index}`} aria-hidden="true" className="border-b border-border">
+                  <td className="px-3 py-3"><div className="h-4 w-20 animate-pulse rounded bg-muted" /></td>
+                  <td className="px-3 py-3"><div className="h-4 w-32 animate-pulse rounded bg-muted" /></td>
+                  <td className="px-3 py-3"><div className="h-4 w-48 animate-pulse rounded bg-muted" /></td>
+                  <td className="px-3 py-3"><div className="ml-auto h-4 w-10 animate-pulse rounded bg-muted" /></td>
+                  <td className="px-3 py-3"><div className="ml-auto h-4 w-12 animate-pulse rounded bg-muted" /></td>
+                  <td className="px-3 py-3"><div className="ml-auto h-8 w-24 animate-pulse rounded bg-muted" /></td>
+                </tr>
+              ))
             ) : errorMessage ? (
               <tr>
                 <td colSpan={6} role="alert" className="px-3 py-8 text-center text-destructive">

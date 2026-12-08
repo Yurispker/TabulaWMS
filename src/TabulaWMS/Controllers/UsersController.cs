@@ -7,23 +7,149 @@ using TabulaWMS.Constants;
 using TabulaWMS.DTOs;
 
 [ApiController]
-[Route("api/[controller]")]
-[Authorize(Policy = Permissions.ManageAccounts)] // Admins only
+[Route("api/v1/[controller]")]
+[Authorize(Policy = Permissions.ManageAccounts)]
 public class UsersController : ControllerBase
 {
     private readonly UserManager<User> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly IAuthorizationService _authorizationService;
 
-    public UsersController(UserManager<User> userManager, RoleManager<IdentityRole> roleManager)
+    public UsersController(
+        UserManager<User> userManager,
+        RoleManager<IdentityRole> roleManager,
+        IAuthorizationService authorizationService)
     {
         _userManager = userManager;
         _roleManager = roleManager;
+        _authorizationService = authorizationService;
+    }
+
+    [HttpPut("{userId}")]
+    public async Task<IActionResult> UpdateUser(string userId, [FromBody] UpdateUserDto model)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return BadRequest(new { message = "User ID is required." });
+        }
+
+        if (model == null
+            || string.IsNullOrWhiteSpace(model.Name)
+            || string.IsNullOrWhiteSpace(model.Role))
+        {
+            return BadRequest(new { message = "User name and role cannot be empty or whitespace." });
+        }
+
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user == null)
+        {
+            return NotFound(new { message = "User not found." });
+        }
+
+        var isAdmin = string.Equals(user.Role, Roles.Admin, StringComparison.OrdinalIgnoreCase)
+            || await _userManager.IsInRoleAsync(user, Roles.Admin);
+        var isRequestingAdmin = string.Equals(model.Role, Roles.Admin, StringComparison.OrdinalIgnoreCase);
+
+        if (isAdmin && !isRequestingAdmin)
+        {
+            return BadRequest(new { message = "The Admin role cannot be changed." });
+        }
+
+        if (!isAdmin && isRequestingAdmin)
+        {
+            return BadRequest(new { message = "The Admin role cannot be assigned through user updates." });
+        }
+
+        if (!await _roleManager.RoleExistsAsync(model.Role))
+        {
+            return BadRequest(new { message = $"Role '{model.Role}' does not exist." });
+        }
+
+        if (!await _userManager.IsInRoleAsync(user, model.Role))
+        {
+            var roleResult = await _userManager.AddToRoleAsync(user, model.Role);
+            if (!roleResult.Succeeded)
+            {
+                return BadRequest(roleResult.Errors);
+            }
+        }
+
+        user.Name = model.Name.Trim();
+        user.Role = isAdmin ? Roles.Admin : model.Role;
+        var result = await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new
+            {
+                message = "User could not be updated.",
+                errors = result.Errors
+            });
+        }
+
+        return Ok(new UserResponseDto
+        {
+            Id = user.Id,
+            Email = user.Email!,
+            Name = user.Name,
+            Role = user.Role,
+            CreatedBy = user.CreatedBy
+        });
+    }
+
+    [HttpDelete("{userId}")]
+    public async Task<IActionResult> DeleteUser(string userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user == null)
+        {
+            return NotFound(new { message = "User not found." });
+        }
+
+        var isAdmin = string.Equals(user.Role, Roles.Admin, StringComparison.OrdinalIgnoreCase)
+            || await _userManager.IsInRoleAsync(user, Roles.Admin);
+        if (isAdmin)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "Admin users cannot be deleted."
+            });
+        }
+
+        var result = await _userManager.DeleteAsync(user);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new
+            {
+                message = "User could not be deleted.",
+                errors = result.Errors
+            });
+        }
+
+        return NoContent();
     }
 
     // View all users (Admin only)
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> GetAllUsers()
     {
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return Unauthorized(new { message = "Authentication is required to view users." });
+        }
+
+        var authorizationResult = await _authorizationService.AuthorizeAsync(
+            User,
+            resource: null,
+            policyName: Permissions.ManageAccounts);
+        if (!authorizationResult.Succeeded)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "You do not have permission to view users."
+            });
+        }
+
         var users = await _userManager.Users
             .Select(u => new UserResponseDto
             {
@@ -36,38 +162,6 @@ public class UsersController : ControllerBase
             .ToListAsync();
 
         return Ok(users);
-    }
-
-    // POST: api/users/{userId}/roles
-    [HttpPost("{userId}/roles")]
-    public async Task<IActionResult> AddRoleToUser(string userId, [FromBody] UpdateRoleDto model)
-    {
-        var user = await _userManager.FindByIdAsync(userId);
-        if (user == null)
-        {
-            return NotFound(new { message = "User not found." });
-        }
-
-        if (!await _roleManager.RoleExistsAsync(model.Role))
-        {
-            return BadRequest(new { message = $"Role '{model.Role}' does not exist." });
-        }
-
-        if (await _userManager.IsInRoleAsync(user, model.Role))
-        {
-            return BadRequest(new { message = "User already has this role assigned." });
-        }
-
-        var result = await _userManager.AddToRoleAsync(user, model.Role);
-        if (!result.Succeeded)
-        {
-            return BadRequest(result.Errors);
-        }
-
-        user.Role = model.Role;
-        await _userManager.UpdateAsync(user);
-
-        return Ok(new { message = $"Successfully assigned role '{model.Role}' to user {user.Email}." });
     }
 
     // DELETE endpoint to remove a role from a user

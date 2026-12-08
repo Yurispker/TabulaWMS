@@ -6,7 +6,7 @@ using TabulaWMS.Constants;
 namespace TabulaWMS.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/v1/[controller]")]
 [Authorize(Policy = Permissions.ManageRoles)]
 
 public class RolesController : ControllerBase
@@ -18,9 +18,15 @@ public class RolesController : ControllerBase
         _roleService = roleService;
     }
 
-    // DTO records for handling incoming JSON request bodies
     public record CreateRoleRequest(string RoleName);
     public record PermissionRequest(string Permission);
+
+    [HttpGet]
+    public async Task<IActionResult> GetAllRoles()
+    {
+        var roles = await _roleService.GetAllRolesAsync();
+        return Ok(roles);
+    }
 
     // Creates a new custom role.
     [HttpPost]

@@ -1,5 +1,4 @@
 using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -11,7 +10,6 @@ using TabulaWMS.Controllers;
 using TabulaWMS.DTOs;
 using TabulaWMS.Models;
 using TabulaWMS.Services;
-using TabulaWMS.Constants;
 
 namespace TabulaWMS.Tests;
 
@@ -20,7 +18,6 @@ public class AuthControllerTests
     private static (
         Mock<ITenantService> tenantService,
         Mock<UserManager<User>> userManagerMock,
-        Mock<RoleManager<IdentityRole>> roleManagerMock,
         TokenService tokenService,
         User user,
         string accessToken,
@@ -45,7 +42,7 @@ public class AuthControllerTests
             })
             .Build();
 
-        // Mock Identity Managers for Role & Permission injection
+        // Mock Identity manager
         var userStoreMock = new Mock<IUserStore<User>>();
         var userManagerMock = new Mock<UserManager<User>>(
             userStoreMock.Object,
@@ -57,24 +54,6 @@ public class AuthControllerTests
             new IdentityErrorDescriber(),
             new ServiceCollection().BuildServiceProvider(),
             NullLogger<UserManager<User>>.Instance);
-
-        var expectedPermissions = new List<Claim>
-        {
-            new Claim("permission", Permissions.ManageRoles),
-            new Claim("permission", Permissions.ViewProducts)
-        };
-
-        var roleStoreMock = new Mock<IRoleStore<IdentityRole>>();
-        roleStoreMock.As<IRoleClaimStore<IdentityRole>>()
-            .Setup(s => s.GetClaimsAsync(It.IsAny<IdentityRole>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(expectedPermissions);
-
-        var roleManagerMock = new Mock<RoleManager<IdentityRole>>(
-            roleStoreMock.Object,
-            Array.Empty<IRoleValidator<IdentityRole>>(),
-            new UpperInvariantLookupNormalizer(),
-            new IdentityErrorDescriber(),
-            NullLogger<RoleManager<IdentityRole>>.Instance);
 
         var refreshToken = "refresh-token";
         var user = new User
@@ -89,18 +68,9 @@ public class AuthControllerTests
         userManagerMock.Setup(um => um.GetRolesAsync(user))
             .ReturnsAsync(new List<string> { "Admin" });
 
-        var identityRole = new IdentityRole { Name = "Admin" };
-        roleManagerMock.Setup(rm => rm.FindByNameAsync("Admin"))
-            .ReturnsAsync(identityRole);
-
-        roleManagerMock.Setup(rm => rm.GetClaimsAsync(identityRole))
-            .ReturnsAsync(expectedPermissions);
-
         var tokenService = new TokenService(
             configuration,
-            tenantService.Object,
-            userManagerMock.Object,
-            roleManagerMock.Object
+            tenantService.Object
         );
 
         // Simulate initial token generation
@@ -115,7 +85,7 @@ public class AuthControllerTests
         userManagerMock.Setup(manager => manager.UpdateAsync(user))
             .ReturnsAsync(IdentityResult.Success);
 
-        return (tenantService, userManagerMock, roleManagerMock, tokenService, user, accessToken, refreshToken);
+        return (tenantService, userManagerMock, tokenService, user, accessToken, refreshToken);
     }
 
     [Fact]
@@ -186,7 +156,7 @@ public class AuthControllerTests
     }
 
     [Fact]
-    public async Task Refresh_EmbedsPermissionClaimsIntoRefreshedToken()
+    public async Task Refresh_DoesNotEmbedPermissionClaimsIntoRefreshedToken()
     {
         // Arrange
         var setup = CreateSetupForRefreshTest();
@@ -215,12 +185,6 @@ public class AuthControllerTests
             .GetValue(okResult.Value)!;
         
         var refreshedJwt = new JwtSecurityTokenHandler().ReadJwtToken(refreshedToken);
-        var refreshedPermissions = refreshedJwt.Claims
-            .Where(c => c.Type == "permission")
-            .Select(c => c.Value)
-            .ToList();
-
-        Assert.Contains(Permissions.ManageRoles, refreshedPermissions);
-        Assert.Contains(Permissions.ViewProducts, refreshedPermissions);
+        Assert.DoesNotContain(refreshedJwt.Claims, claim => claim.Type == "permission");
     }
 }
