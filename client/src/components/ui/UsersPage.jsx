@@ -1,13 +1,16 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api";
 import { LoaderCircle, Plus } from "lucide-react";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
+const SEARCH_DEBOUNCE_MS = 300;
 
 export function UsersPage({ user, onCreateUser, onEditUser, onDeleted }) {
   const [users, setUsers] = useState([]);
   const [searchInput, setSearchInput] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isSearchPending, setIsSearchPending] = useState(false);
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [isLoading, setIsLoading] = useState(true);
@@ -15,11 +18,29 @@ export function UsersPage({ user, onCreateUser, onEditUser, onDeleted }) {
   const [errorMessage, setErrorMessage] = useState("");
   const [deleteErrorMessage, setDeleteErrorMessage] = useState("");
   const [deletingUserId, setDeletingUserId] = useState("");
+  const searchTermRef = useRef(searchTerm);
+
+  useEffect(() => {
+    const nextTerm = searchInput.trim();
+    const timeoutId = setTimeout(() => {
+      if (nextTerm === searchTermRef.current) {
+        setIsSearchPending(false);
+        return;
+      }
+
+      searchTermRef.current = nextTerm;
+      setSearchTerm(nextTerm);
+      setIsSearchPending(false);
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => clearTimeout(timeoutId);
+  }, [searchInput]);
 
   useEffect(() => {
     if (!user?.token) {
       setErrorMessage("Your session token is missing. Please sign in again.");
       setIsLoading(false);
+      setIsSearchPending(false);
       return;
     }
 
@@ -73,14 +94,14 @@ export function UsersPage({ user, onCreateUser, onEditUser, onDeleted }) {
   }, [user?.token]);
 
   const filteredUsers = useMemo(() => {
-    const searchTerm = searchInput.trim().toLowerCase();
-    if (!searchTerm) return users;
+    const normalizedSearchTerm = searchTerm.toLowerCase();
+    if (!normalizedSearchTerm) return users;
 
     return users.filter((listedUser) =>
       [listedUser.name, listedUser.email, listedUser.role]
-        .some((value) => value?.toLowerCase().includes(searchTerm))
+        .some((value) => value?.toLowerCase().includes(normalizedSearchTerm))
     );
-  }, [searchInput, users]);
+  }, [searchTerm, users]);
 
   const startIndex = (pageNumber - 1) * pageSize;
   const visibleUsers = filteredUsers.slice(startIndex, startIndex + pageSize);
@@ -164,12 +185,13 @@ export function UsersPage({ user, onCreateUser, onEditUser, onDeleted }) {
               placeholder="Search users"
               value={searchInput}
               onChange={(event) => {
+                setIsSearchPending(true);
                 setSearchInput(event.target.value);
                 setPageNumber(1);
               }}
               className="h-9 w-full rounded-lg border border-input bg-background px-3 pr-10 text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             />
-            {isLoading && (
+            {(isSearchPending || isLoading) && (
               <span
                 role="status"
                 aria-label="Loading users"
