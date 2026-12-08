@@ -46,6 +46,12 @@ public class UsersController : ControllerBase
             return NotFound(new { message = "User not found." });
         }
 
+        if (string.Equals(model.Role, Roles.Admin, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(user.Role, Roles.Admin, StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest(new { message = "The Admin role cannot be assigned through user updates." });
+        }
+
         if (!await _roleManager.RoleExistsAsync(model.Role))
         {
             return BadRequest(new { message = $"Role '{model.Role}' does not exist." });

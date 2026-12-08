@@ -47,7 +47,7 @@ public class TokenService
         var tokenDescriptor = new SecurityTokenDescriptor
         {
             Subject = new ClaimsIdentity(claims),
-            Expires = DateTime.UtcNow.AddMinutes(10), // Token expires in 20 minutes
+            Expires = DateTime.UtcNow.AddMinutes(10), // Token expires in 10 minutes
             Issuer = _config["JwtSettings:Issuer"],
             Audience = _config["JwtSettings:Audience"],
             SigningCredentials = new SigningCredentials(_key, SecurityAlgorithms.HmacSha512Signature)

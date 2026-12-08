@@ -19,6 +19,7 @@ public class UsersControllerTests
     [Fact]
     public async Task UpdateUser_UpdatesNameAndRoleForUserFoundById()
     {
+        const string roleName = "Supervisor";
         var userManager = CreateUserManagerMock();
         var roleManager = CreateRoleManagerMock();
         var user = new User
@@ -30,28 +31,51 @@ public class UsersControllerTests
             CreatedBy = "admin@example.com"
         };
         userManager.Setup(manager => manager.FindByIdAsync(user.Id)).ReturnsAsync(user);
-        roleManager.Setup(manager => manager.RoleExistsAsync(Roles.Admin)).ReturnsAsync(true);
-        userManager.Setup(manager => manager.IsInRoleAsync(user, Roles.Admin)).ReturnsAsync(false);
-        userManager.Setup(manager => manager.AddToRoleAsync(user, Roles.Admin)).ReturnsAsync(IdentityResult.Success);
+        roleManager.Setup(manager => manager.RoleExistsAsync(roleName)).ReturnsAsync(true);
+        userManager.Setup(manager => manager.IsInRoleAsync(user, roleName)).ReturnsAsync(false);
+        userManager.Setup(manager => manager.AddToRoleAsync(user, roleName)).ReturnsAsync(IdentityResult.Success);
         userManager.Setup(manager => manager.UpdateAsync(user)).ReturnsAsync(IdentityResult.Success);
         var controller = new UsersController(userManager.Object, roleManager.Object, null!);
 
         var result = await controller.UpdateUser(user.Id, new UpdateUserDto
         {
             Name = "  New name  ",
-            Role = Roles.Admin
+            Role = roleName
         });
 
         var response = Assert.IsType<OkObjectResult>(result);
         var updatedUser = Assert.IsType<UserResponseDto>(response.Value);
         Assert.Equal("New name", updatedUser.Name);
-        Assert.Equal(Roles.Admin, updatedUser.Role);
+        Assert.Equal(roleName, updatedUser.Role);
         Assert.Equal("user@example.com", user.Email);
-        Assert.Equal(Roles.Admin, user.Role);
+        Assert.Equal(roleName, user.Role);
         Assert.Equal("admin@example.com", user.CreatedBy);
         userManager.Verify(manager => manager.FindByIdAsync(user.Id), Times.Once);
-        userManager.Verify(manager => manager.AddToRoleAsync(user, Roles.Admin), Times.Once);
+        userManager.Verify(manager => manager.AddToRoleAsync(user, roleName), Times.Once);
         userManager.Verify(manager => manager.UpdateAsync(user), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(Roles.Admin)]
+    [InlineData("aDmIn")]
+    public async Task UpdateUser_WhenAssigningAdminToNonAdmin_ReturnsBadRequest(string role)
+    {
+        var userManager = CreateUserManagerMock();
+        var roleManager = CreateRoleManagerMock();
+        var user = new User { Id = "user-id", Role = Roles.None };
+        userManager.Setup(manager => manager.FindByIdAsync(user.Id)).ReturnsAsync(user);
+        var controller = new UsersController(userManager.Object, roleManager.Object, null!);
+
+        var result = await controller.UpdateUser(user.Id, new UpdateUserDto
+        {
+            Name = "Updated name",
+            Role = role
+        });
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        roleManager.Verify(manager => manager.RoleExistsAsync(It.IsAny<string>()), Times.Never);
+        userManager.Verify(manager => manager.AddToRoleAsync(It.IsAny<User>(), It.IsAny<string>()), Times.Never);
+        userManager.Verify(manager => manager.UpdateAsync(It.IsAny<User>()), Times.Never);
     }
 
     [Fact]

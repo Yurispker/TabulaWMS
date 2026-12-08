@@ -5,7 +5,7 @@ import { LoaderCircle, Plus } from "lucide-react";
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
-export function UsersPage({ user, onCreateUser, onDeleted }) {
+export function UsersPage({ user, onCreateUser, onEditUser, onDeleted }) {
   const [users, setUsers] = useState([]);
   const [searchInput, setSearchInput] = useState("");
   const [pageNumber, setPageNumber] = useState(1);
@@ -250,7 +250,11 @@ export function UsersPage({ user, onCreateUser, onDeleted }) {
                     <td className="px-3 py-3">{listedUser.role}</td>
                     <td className="px-3 py-3 text-right">
                       <div className="flex justify-end gap-2">
-                        <Button type="button" disabled title="User editing is not available yet.">
+                        <Button
+                          type="button"
+                          disabled={Boolean(deletingUserId) || isLoading}
+                          onClick={() => onEditUser(listedUser)}
+                        >
                           Edit
                         </Button>
                         <Button
