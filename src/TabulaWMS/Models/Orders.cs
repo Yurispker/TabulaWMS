@@ -7,8 +7,6 @@ public class Order
 {
     public Guid Id { get; set; } = Guid.NewGuid();
 
-    public Guid CustomerId { get; set; }
-
     [Required]
     [StringLength(32)]
     public string Status { get; set; } = OrderStatuses.Pending;
@@ -16,6 +14,13 @@ public class Order
     [Required]
     [StringLength(150)]
     public string CustomerName { get; set; } = string.Empty;
+
+    [EmailAddress]
+    [StringLength(254)]
+    public string? CustomerEmail { get; set; }
+
+    [StringLength(32)]
+    public string? CustomerPhoneNumber { get; set; }
 
     [Required]
     [StringLength(200)]
