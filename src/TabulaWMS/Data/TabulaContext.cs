@@ -23,6 +23,7 @@ public class TabulaContext : IdentityDbContext<User, IdentityRole, string>
     }
 
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<Order> Orders => Set<Order>();
     public DbSet<TenantUserDirectory> TenantUserDirectories { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
@@ -52,6 +53,12 @@ public class TabulaContext : IdentityDbContext<User, IdentityRole, string>
             entity.Property(p => p.SKU).IsRequired();
             entity.Property(p => p.IsDeleted).HasDefaultValue(false);
             entity.HasIndex(p => p.SKU).IsUnique(); // Duplicate SKUs are blocked
+        });
+
+        // Order rules
+        builder.Entity<Order>(entity =>
+        {
+            entity.HasKey(o => o.Id);
         });
 
         // User rules
